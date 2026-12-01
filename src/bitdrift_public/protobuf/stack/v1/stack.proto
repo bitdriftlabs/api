@@ -1,0 +1,112 @@
+// api - bitdrift's client/server API definitions
+// Copyright Bitdrift, Inc. All rights reserved.
+//
+// Use of this source code and APIs are governed by a source available license that can be found in
+// the LICENSE file or at:
+// https://polyformproject.org/wp-content/uploads/2020/06/PolyForm-Shield-1.0.0.txt
+
+syntax = "proto3";
+package bitdrift_public.protobuf.stack.v1;
+
+import "validate/validate.proto";
+
+// The kind of code a stack frame comes from.
+enum FrameType {
+  // The frame type is unknown.
+  UNKNOWN = 0;
+  // Native code symbolicated with DWARF debug files.
+  DWARF = 1;
+  // Native code from an Android app.
+  ANDROID_NDK = 2;
+  // Code from a Java or Android virtual machine.
+  JVM = 3;
+  // JavaScript code, such as from a React Native app.
+  JAVASCRIPT = 4;
+}
+
+// The source location of a stack frame.
+message SourceFile {
+  // The path to the source file.
+  string path = 1 [(validate.rules).string = {min_len: 1}];
+  // The line number in the source file.
+  int32 lineno = 2;
+  // The column number in the source file.
+  uint32 column = 3;
+}
+
+// A single frame of a stack trace.
+message Frame {
+  // The kind of code the frame comes from.
+  FrameType frame_type = 1 [(validate.rules).enum = {defined_only: true}];
+  // The source location of the frame, when available.
+  SourceFile source_file = 2;
+  // The method or function name of the frame.
+  optional string symbol_name = 3;
+  // The path to the image that contains the frame.
+  optional string image_path = 4;
+  // Runtime instruction address, unadjusted for profiles.
+  optional uint64 frame_address = 5;
+  // The address of the named symbol nearest above the current frame.
+  optional uint64 symbol_address = 6;
+  // The name resolved during symbolication.
+  optional string symbolicated_name = 7;
+  // Symbolication can expand a single frame into multiple frames with the same original index.
+  uint64 original_index = 8;
+  // Whether the frame comes from application code.
+  bool in_app = 9;
+  // The starting address of the image that contains the frame.
+  optional uint64 image_load_address = 10;
+  // The unique identifier of the image that contains the frame.
+  optional string image_id = 11;
+
+  // The symbolication status of a frame.
+  enum FrameStatus {
+    // The status is unknown or does not apply to this frame type.
+    UNKNOWN = 0;
+    // The debug file for the image could not be found.
+    MISSING = 1;
+    // The frame was symbolicated successfully.
+    SYMBOLICATED = 2;
+    // The debug file does not contain a symbol for the frame's address.
+    MISSING_SYMBOL = 3;
+    // No image is known for the frame's address.
+    UNKNOWN_IMAGE = 4;
+    // The debug file could not be processed.
+    MALFORMED = 5;
+  }
+
+  // The status after symbolication.
+  FrameStatus status = 12 [(validate.rules).enum = {defined_only: true}];
+  // Contextual information about the frame.
+  repeated string state = 13;
+}
+
+// A binary image loaded by the app.
+message BinaryImage {
+  // The globally unique identifier of the image (the Mach-O UUID for Apple profiles).
+  string id = 1 [(validate.rules).string = {min_len: 1}];
+  // The path to the binary on disk, or its base name when the path is unavailable.
+  string path = 2 [(validate.rules).string = {min_len: 1}];
+  // The address at which the image was loaded.
+  uint64 load_address = 3;
+  // The size in bytes of the mapped image.
+  uint64 length = 4;
+}
+
+// A thread captured in a crash report or profile.
+message Thread {
+  // Whether this thread reported the problem.
+  bool active = 1;
+  // The name of the thread.
+  string name = 2;
+  // The ID of the thread, when available.
+  optional uint32 index = 3;
+  // Platform-specific state of the thread.
+  string state = 4;
+  // Platform-specific priority of the thread.
+  float priority = 5;
+  // Apple-specific quality of service.
+  optional int32 quality_of_service = 6;
+  // The frames of the stack trace. Profiles store frames separately.
+  repeated Frame frames = 7 [(validate.rules).message = {required: true}];
+}

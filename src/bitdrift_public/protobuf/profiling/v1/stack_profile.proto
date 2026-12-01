@@ -8,15 +8,15 @@
 syntax = "proto3";
 package bitdrift_public.protobuf.profiling.v1;
 
-import "bitdrift/public/unary/issues/v1/crash.proto";
+import "bitdrift_public/protobuf/stack/v1/stack.proto";
 
 message StackProfile {
   // Target sampling interval. Actual observation times are recorded in Samples.timestamp_ns.
   uint64 interval_ns = 1;
-  // Only referenced images.
-  repeated .bitdrift.public.unary.issues.v1.Report.BinaryImage binary_images = 2;
+  // Only referenced images. On Apple, load_address and length describe the runtime __TEXT range.
+  repeated bitdrift_public.protobuf.stack.v1.BinaryImage binary_images = 2;
   // Frame table indexed by Stack.frame_indices.
-  repeated .bitdrift.public.unary.issues.v1.Frame frames = 3;
+  repeated bitdrift_public.protobuf.stack.v1.Frame frames = 3;
   repeated Stack stacks = 4;
   repeated ThreadSamples threads = 5;
 }
@@ -29,8 +29,8 @@ message Stack {
 }
 
 message ThreadSamples {
-  // Thread metadata. Stack data is referenced by samples; thread.frames is empty.
-  .bitdrift.public.unary.issues.v1.Report.ThreadDetails.Thread thread = 1;
+  // Each entry identifies one thread within this capture. Leave thread.frames empty.
+  bitdrift_public.protobuf.stack.v1.Thread thread = 1;
   Samples samples = 2;
 }
 
