@@ -24,7 +24,10 @@ message Matcher {
       string static_device_metadata = 1 [(validate.rules).string.min_len = 1];
       // Reads an application label. Missing labels do not match, including an empty RHS.
       // Supported by environment rules, not static-device configuration selection.
-      string label = 2 [(validate.rules).string = {min_len: 1, max_len: 64}];
+      string label = 2 [(validate.rules).string = {
+        min_len: 1
+        max_len: 64
+      }];
     }
   }
 
