@@ -158,10 +158,14 @@ enum WellKnownCommandType {
       ]
     }
   }];
-  // Captures a Perfetto stack sampling trace of the application's process.
+  // Captures a stack sampling profile of the application's process.
   //
-  // The original attachment has MIME type `application/vnd.bitdrift.perfetto-trace`. Use
-  // `?variant=raw` to download that original trace without waiting for processing. The default
+  // On Android the original attachment is a Perfetto trace with MIME type
+  // `application/vnd.bitdrift.perfetto-trace`. On Apple platforms it is a
+  // `bitdrift_public.protobuf.profiling.v1.StackProfile` with MIME type
+  // `application/vnd.bitdrift.stack-profile`.
+  //
+  // Use `?variant=raw` to download the original attachment without waiting for processing. The default
   // download and `?variant=processed` return a processed Perfetto TAR bundle when ready; after HTTP
   // zstd decompression, extract the TAR rather than interpreting the entire bundle as a raw trace.
   //
@@ -173,13 +177,18 @@ enum WellKnownCommandType {
   // `X-Bitdrift-Attachment-Disposition: raw` or `processed`.
   STACK_SAMPLING_TRACE = 3 [(well_known_command_options) = {
     key: "stack_sampling_trace"
-    description: "Captures a Perfetto stack sampling trace of the application's process."
+    description: "Captures a stack sampling profile of the application's process."
     availability: {
       supported_platforms: [
         {
           platform: ANDROID
           min_os_version: "15"
           min_config_version: 50
+        },
+        {
+          platform: APPLE
+          min_os_version: "15.0"
+          min_config_version: 53
         }
       ]
     }
