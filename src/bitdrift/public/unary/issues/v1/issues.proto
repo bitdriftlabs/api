@@ -115,8 +115,10 @@ message AdvancedFilter {
     // described on that key. All other keys support every operator except SEARCH and NOT_SEARCH.
     .bitdrift.public.unary.common.v1.Operator operator = 2 [(validate.rules).enum = {defined_only: true}];
 
-    // The value to compare with the filter key.
-    string rhs = 3 [(validate.rules).string = {max_len: 255}];
+    // The value to compare with the filter key. A list of values is joined with `~~`, as the
+    // operator describes. Each value takes at most 255 bytes of UTF-8, and the whole field at most
+    // 32,768.
+    string rhs = 3 [(validate.rules).string = {max_len: 32768}];
   }
 
   // A group of conditions that matches when any of its conditions matches.

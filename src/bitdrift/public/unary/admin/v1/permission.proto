@@ -94,4 +94,8 @@ enum Permission {
   DEVICE_COMMAND_READ = 38;
   // Allows creating and updating workflows that contain Start Tracing actions.
   WORKFLOW_TRACE_WRITE = 40;
+  // Allows reading application environment configuration.
+  RELEASES_READ = 43;
+  // Allows creating and deleting application environment configuration.
+  RELEASES_ADMIN = 44;
 }
