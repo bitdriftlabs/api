@@ -270,8 +270,8 @@ message LogUploadRequest {
   // the upload succeeded or failed.
   bool ackless = 4;
 
-  // Optional buffer-dump command whose persisted log bytes this upload contributes to. The outer
-  // upload_uuid is this batch's stable idempotency key.
+  // Direct invocation whose log-batch result includes this upload. For a wrapped buffer dump, use
+  // the parent custom command ID. The outer upload_uuid is this batch's stable idempotency key.
   optional string command_id = 8 [(validate.rules).string.uuid = true];
 
   // The field sets referenced by logs in this upload through Log.field_set_version, one entry per
@@ -836,9 +836,11 @@ message DeviceCommandResultContext {
 
 // Reports an update from a device command.
 message DeviceCommandUpdate {
-  // Confirms that the device accepted the command.
+  // Admits a buffer-dump upload. Older SDKs also send this update without a byte total before
+  // running other direct commands. New SDKs report other results directly with Completed or Failed.
   message Accepted {
-    // The immutable total number of result payload bytes expected from the command.
+    // The immutable uploaded log payload bytes for either a standalone or a wrapped buffer dump.
+    // Present even for an empty dump. Wait for APPLIED before sending the log batches.
     optional uint64 total_result_bytes = 1;
   }
 
@@ -859,7 +861,8 @@ message DeviceCommandUpdate {
 
       // The command produced log batches uploaded through LogUploadRequest.
       message LogBatches {
-        // The immutable total number of result payload bytes across all acknowledged batches.
+        // Total uploaded log payload bytes across all acknowledged batches. Must match the total
+        // in Accepted and the byte count the server persisted for this invocation.
         uint64 total_result_bytes = 1;
       }
 
@@ -907,7 +910,7 @@ message DeviceCommandUpdate {
   oneof update_type {
     option (validate.required) = true;
 
-    // Confirms that the device accepted the command.
+    // Admits a buffer-dump upload, or reports legacy acceptance without a byte total.
     Accepted accepted = 3;
 
     // Confirms that the command completed successfully.
