@@ -194,8 +194,8 @@ message LimitStrategy {
     message DimensionIdentifier {
       // The `TimeSeries.id` of the grouped result to include.
       //
-      // Use the `id` returned by `GetChartsData` together with the matching `labels`. This value
-      // identifies the backing time-series query and may be shared by multiple grouped results.
+      // Use the `id` returned by `GetChartsData` together with its `group_key.exact.labels`.
+      // The ID identifies the backing query and may be shared by multiple grouped results.
       string id = 1 [(validate.rules).string = {
         min_len: 1
         max_len: 255
@@ -216,9 +216,9 @@ message LimitStrategy {
     // Selects specific grouped results from a chart response.
     //
     // Callers send one `DimensionIdentifier` for each grouped result to include. Callers construct
-    // each entry from a `GetChartsData` result by copying the returned `TimeSeries.id` and its
-    // full `labels` set. For a single group-by, `labels` contains one entry. For a multi-group-by,
-    // `labels` must contain one entry per group key in the same order as the chart definition.
+    // each entry by copying the returned `TimeSeries.id` and the full `group_key.exact.labels` set.
+    // Include one label per group key in the same order as the chart definition. A
+    // `group_key.top_k_remainder` is not an exact group and cannot be selected by labels.
     repeated .bitdrift.public.unary.charts.v1.LimitStrategy.IdentifierMatch.DimensionIdentifier dimension_identifiers = 1 [(validate.rules).repeated = {
       min_items: 1
       max_items: 100

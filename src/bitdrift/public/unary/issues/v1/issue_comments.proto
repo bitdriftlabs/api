@@ -1,0 +1,112 @@
+// api - bitdrift's client/server API definitions
+// Copyright Bitdrift, Inc. All rights reserved.
+//
+// Use of this source code and APIs are governed by a source available license that can be found in
+// the LICENSE file or at:
+// https://polyformproject.org/wp-content/uploads/2020/06/PolyForm-Shield-1.0.0.txt
+
+syntax = "proto3";
+
+package bitdrift.public.unary.issues.v1;
+
+import "bitdrift/public/unary/comments/v1/comments.proto";
+import "validate/validate.proto";
+
+// Requests a page of comments or direct replies on an issue group.
+message ListIssueGroupCommentsRequest {
+  // The issue group ID returned by `ListIssueGroups` or `GetIssueGroup`.
+  string issue_group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // The parent comment and page to list. Omit this field for the first page of top-level comments.
+  .bitdrift.public.unary.comments.v1.ListCommentsInput input = 2;
+}
+
+// Returns one level of the discussion on an issue group.
+message ListIssueGroupCommentsResponse {
+  // The comments on this page, newest first. Comments posted at the same time are ordered by
+  // comment ID in descending order. Deleted comments stay in their original thread positions.
+  repeated .bitdrift.public.unary.comments.v1.CommentListItem comments = 1;
+
+  // The token to pass in `input.pagination.page_token` for the same group and parent. Absent
+  // when there are no more comments on this branch.
+  optional string next_page_token = 2;
+}
+
+// Requests a new top-level comment or reply on an issue group.
+message CreateIssueGroupCommentRequest {
+  // The issue group ID returned by `ListIssueGroups` or `GetIssueGroup`.
+  string issue_group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // The new comment ID, text, and optional parent comment in the same group.
+  .bitdrift.public.unary.comments.v1.CreateCommentInput input = 2 [(validate.rules).message.required = true];
+}
+
+// Returns the saved comment or the current comment on an exact create retry.
+message CreateIssueGroupCommentResponse {
+  // The posted comment, including its current text and revision.
+  .bitdrift.public.unary.comments.v1.Comment comment = 1;
+}
+
+// Requests replacement text for an existing issue group comment or reply.
+message UpdateIssueGroupCommentRequest {
+  // The issue group ID returned by `ListIssueGroups` or `GetIssueGroup`.
+  string issue_group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // The comment ID, the revision the caller last read, and the replacement text.
+  .bitdrift.public.unary.comments.v1.UpdateCommentInput input = 2 [(validate.rules).message.required = true];
+}
+
+// Returns the comment after applying the requested edit.
+message UpdateIssueGroupCommentResponse {
+  // The saved comment, including its current revision and edit time, if any.
+  .bitdrift.public.unary.comments.v1.Comment comment = 1;
+}
+
+// Requests a page of saved text revisions for an issue group comment.
+message ListIssueGroupCommentRevisionsRequest {
+  // The issue group ID returned by `ListIssueGroups` or `GetIssueGroup`.
+  string issue_group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // The comment and page of revisions to list.
+  .bitdrift.public.unary.comments.v1.ListCommentRevisionsInput input = 2 [(validate.rules).message.required = true];
+}
+
+// Returns one page of revisions of a comment on an issue group.
+message ListIssueGroupCommentRevisionsResponse {
+  // The revisions on this page, newest first. The first page starts with the current revision.
+  repeated .bitdrift.public.unary.comments.v1.CommentRevision revisions = 1;
+
+  // The token to pass in `input.pagination.page_token` for the same group and comment.
+  // Absent when there are no older revisions.
+  optional string next_page_token = 2;
+}
+
+// Requests deletion of a comment or reply from an issue group.
+message DeleteIssueGroupCommentRequest {
+  // The issue group ID returned by `ListIssueGroups` or `GetIssueGroup`.
+  string issue_group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // The comment to delete and the revision the caller last read.
+  .bitdrift.public.unary.comments.v1.DeleteCommentInput input = 2 [(validate.rules).message.required = true];
+}
+
+// Returns the deletion marker in the original thread position.
+message DeleteIssueGroupCommentResponse {
+  // The deleted comment, with no author, text, or revision history.
+  .bitdrift.public.unary.comments.v1.Comment comment = 1;
+}

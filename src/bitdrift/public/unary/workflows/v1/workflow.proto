@@ -124,6 +124,19 @@ message Workflow {
     EXPIRED = 3;
   }
 
+  // Selects which app releases can run the workflow.
+  enum ReleaseTarget {
+    // Not a valid explicit target. Omit `release_target` to leave it unspecified.
+    RELEASE_TARGET_UNSPECIFIED = 0;
+    // Applies no release restriction.
+    RELEASE_TARGET_ALL = 1;
+    // Matches only the release designated as latest, including any manual override.
+    RELEASE_TARGET_LATEST = 2;
+    // Matches only the eligible release with the most connection closes in the 24-hour
+    // adoption window. No release matches if none has a positive count.
+    RELEASE_TARGET_MOST_ADOPTED = 3;
+  }
+
   // A unique identifier for the workflow. This is set automatically by the server upon workflow creation and is immutable.
   string id = 1 [(validate.rules).string = {max_len: 100}];
 
@@ -162,6 +175,17 @@ message Workflow {
 
   // The platform targets for this workflow. If empty, this will match _any_ platform.
   repeated .bitdrift.public.shared.platform.v1.Platform platform_targets = 21 [(validate.rules).repeated = {max_items: 100}];
+
+  // The release target, evaluated separately for each platform, app, and app environment.
+  // A client must also match `platform_targets`. A restricted target matches no clients in a
+  // scope without a selected release. Issue workflows only support `RELEASE_TARGET_ALL`.
+  //
+  // Omit on creation to target all releases. Omit on update to keep the existing target.
+  // Explicitly set `RELEASE_TARGET_ALL` to clear a release restriction.
+  optional .bitdrift.public.unary.workflows.v1.Workflow.ReleaseTarget release_target = 34 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
 
   // Additional group by values that are collected for each collected metric within the workflow.
   repeated string group_by_fields = 22 [(validate.rules).repeated = {max_items: 100}];

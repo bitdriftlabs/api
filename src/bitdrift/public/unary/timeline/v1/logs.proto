@@ -100,7 +100,8 @@ message GetSessionLogsRequest {
 
   // Whether to include internal logs in the query results.
   //
-  // Internal logs include screen capture, resource, and internal SDK logs that do not appear in the default timeline view.
+  // Internal logs include screen capture, resource, and internal SDK logs, such as feature flag state
+  // changes, that do not appear in the default timeline view.
   bool include_internal_logs = 8;
 
   // Session ID to query for.

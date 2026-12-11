@@ -115,8 +115,10 @@ message AdvancedFilter {
     // described on that key. All other keys support every operator except SEARCH and NOT_SEARCH.
     .bitdrift.public.unary.common.v1.Operator operator = 2 [(validate.rules).enum = {defined_only: true}];
 
-    // The value to compare with the filter key.
-    string rhs = 3 [(validate.rules).string = {max_len: 255}];
+    // The value to compare with the filter key. A list of values is joined with `~~`, as the
+    // operator describes. Each value takes at most 255 bytes of UTF-8, and the whole field at most
+    // 32,768.
+    string rhs = 3 [(validate.rules).string = {max_len: 32768}];
   }
 
   // A group of conditions that matches when any of its conditions matches.
@@ -911,35 +913,6 @@ message ListPossibleAssigneesResponse {
 
 // Requests changes to the custom attributes of an issue group.
 message UpdateIssueGroupAttributesRequest {
-  // A single change to an issue group attribute.
-  message UpdateAttributeOperation {
-    // The kind of attribute change.
-    enum OperationType {
-      // No operation type is specified. This value is rejected.
-      OPERATION_TYPE_UNSPECIFIED = 0;
-      // Sets the attribute to `value`, adding the attribute if it does not exist.
-      UPSERT = 1;
-      // Removes the attribute.
-      REMOVE = 2;
-    }
-
-    // The type of update operation to perform.
-    .bitdrift.public.unary.issues.v1.UpdateIssueGroupAttributesRequest.UpdateAttributeOperation.OperationType operation_type = 1 [(validate.rules).enum = {
-      defined_only: true
-      not_in: [0]
-    }];
-
-    // The attribute key to update. For example, "priority" or "customer_impact".
-    string key = 2 [(validate.rules).string = {
-      min_len: 1
-      max_len: 100
-    }];
-
-    // The new value for the attribute. This is required for the UPSERT operation, and should be
-    // left empty for REMOVE operations.
-    string value = 3 [(validate.rules).string = {max_len: 1024}];
-  }
-
   // The identifier for the issue group.
   string id = 1 [(validate.rules).string = {
     min_len: 1
@@ -951,7 +924,7 @@ message UpdateIssueGroupAttributesRequest {
   // UPSERT operation for the "priority" attribute followed by a REMOVE operation for the "priority"
   // attribute, the final result will be that the "priority" attribute is removed from the issue
   // group.
-  repeated .bitdrift.public.unary.issues.v1.UpdateIssueGroupAttributesRequest.UpdateAttributeOperation operations = 2 [(validate.rules).repeated = {max_items: 100}];
+  repeated .bitdrift.public.unary.common.v1.UpdateAttributeOperation operations = 2 [(validate.rules).repeated = {max_items: 100}];
 }
 
 // Confirms that the attribute changes were applied.
@@ -968,15 +941,6 @@ message GetIssueGroupAttributesRequest {
 
 // Returns the custom attributes of an issue group.
 message GetIssueGroupAttributesResponse {
-  // A custom attribute of an issue group.
-  message Attribute {
-    // The attribute key.
-    string key = 1 [(validate.rules).string = {min_len: 1}];
-
-    // The attribute value.
-    string value = 2 [(validate.rules).string = {min_len: 1}];
-  }
-
   // The list of attributes for the issue group.
-  repeated .bitdrift.public.unary.issues.v1.GetIssueGroupAttributesResponse.Attribute attributes = 1;
+  repeated .bitdrift.public.unary.common.v1.Attribute attributes = 1;
 }

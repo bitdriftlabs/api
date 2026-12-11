@@ -21,6 +21,26 @@ message LabelPair {
   string value = 2 [(validate.rules).string = {max_len: 1024}];
 }
 
+// The identity of a query result group, independent of its display labels.
+message GroupKey {
+  // A single group identified by its ordered dimension labels.
+  message Exact {
+    // The labels to use when selecting this group. Display-only labels are not included.
+    repeated .bitdrift.public.shared.workflows.v1.LabelPair labels = 1;
+  }
+
+  // The aggregate of all groups outside the top-K selection; not a filterable label value.
+  message TopKRemainder {}
+
+  oneof kind {
+    // A group with an exact dimension tuple.
+    .bitdrift.public.shared.workflows.v1.GroupKey.Exact exact = 1;
+
+    // The query's top-K remainder.
+    .bitdrift.public.shared.workflows.v1.GroupKey.TopKRemainder top_k_remainder = 2;
+  }
+}
+
 message AndFilter {
   // Labels that must all match for a record to be included.
   repeated .bitdrift.public.shared.workflows.v1.LabelPair filter = 1 [(validate.rules).repeated.max_items = 100];
@@ -77,8 +97,8 @@ message CardinalityOverflows {
 message TimeSeries {
   // The opaque ID of this time-series query result.
   //
-  // For grouped chart results, callers pair this `id` with the full `labels` set to identify a
-  // returned group. Multiple grouped results can share the same `id` and differ only by `labels`.
+  // For grouped chart results, pair this `id` with `group_key` to identify a returned group.
+  // Multiple grouped results can share the same `id`.
   //
   // For workflow-backed time series, this maps back to one or more action IDs and can be reused as
   // `charts.v1.LimitStrategy.IdentifierMatch.DimensionIdentifier.id` when selecting specific groups
@@ -86,8 +106,9 @@ message TimeSeries {
   // metadata, including its title, in resolved chart responses.
   string id = 1 [(validate.rules).string = {min_len: 1}];
 
-  // The labels associated with this time series.
-  repeated .bitdrift.public.shared.workflows.v1.LabelPair labels = 2;
+  // Use `group_key.exact.labels` for exact dimensions and `percentile` for histogram quantiles.
+  // Render `group_key.top_k_remainder` as "Other (top-K)" instead of a dimension value.
+  repeated .bitdrift.public.shared.workflows.v1.LabelPair labels = 2 [deprecated = true];
 
   // The data points in this time series.
   repeated .bitdrift.public.shared.workflows.v1.DataPoint data = 3;
@@ -127,6 +148,13 @@ message TimeSeries {
   // denominator. Absent for other metric shapes and synthetic top-K "other" series; absence is
   // not a pair of measured zero counts.
   optional .bitdrift.public.shared.workflows.v1.RateDetails rate_details = 10;
+
+  // The group this series represents, when the result is grouped.
+  .bitdrift.public.shared.workflows.v1.GroupKey group_key = 11;
+
+  // The histogram percentile as a fraction from 0 to 1 (for example, 0.95 for p95).
+  // Absent for non-histogram series.
+  optional float percentile = 12;
 }
 
 message Counter {

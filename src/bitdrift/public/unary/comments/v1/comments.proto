@@ -1,0 +1,168 @@
+// api - bitdrift's client/server API definitions
+// Copyright Bitdrift, Inc. All rights reserved.
+//
+// Use of this source code and APIs are governed by a source available license that can be found in
+// the LICENSE file or at:
+// https://polyformproject.org/wp-content/uploads/2020/06/PolyForm-Shield-1.0.0.txt
+
+syntax = "proto3";
+
+package bitdrift.public.unary.comments.v1;
+
+import "bitdrift/public/unary/common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+// A comment or reply in a discussion.
+message Comment {
+  // The comment's ID within its discussion.
+  string id = 1;
+
+  // The ID of the comment being replied to. Absent for a top-level comment.
+  optional string parent_comment_id = 2;
+
+  // The nesting level: 0 for a top-level comment, 1 for a reply to it, and so on, up to 8.
+  uint32 depth = 3;
+
+  // When the comment was originally posted, including for a deleted comment.
+  .google.protobuf.Timestamp created_at = 4;
+
+  // The comment's current content or its deletion marker. Deleted comments have no content.
+  oneof state {
+    // The current text and author of a comment that has not been deleted.
+    .bitdrift.public.unary.comments.v1.LiveComment live = 5;
+
+    // A deleted comment that remains in the thread so its replies can still be read.
+    .bitdrift.public.unary.comments.v1.DeletedComment deleted = 6;
+  }
+}
+
+// Current content of a comment that has not been deleted.
+message LiveComment {
+  // The user who posted the comment. The ID is retained even if profile details are no longer
+  // available.
+  .bitdrift.public.unary.common.v1.Owner author = 1;
+
+  // The current plain text of the comment.
+  string body = 2;
+
+  // When the comment text last changed. Absent if the comment has never been edited.
+  .google.protobuf.Timestamp edited_at = 3;
+
+  // The version of the text. Starts at 1 and increases by one whenever the text changes.
+  uint64 revision = 4;
+}
+
+// The marker left in a thread after a comment and its revision history have been deleted.
+message DeletedComment {
+  // When the author deleted the comment.
+  .google.protobuf.Timestamp deleted_at = 1;
+}
+
+// One saved version of a comment's text.
+message CommentRevision {
+  // The version of the text. Revision 1 is the original post.
+  uint64 revision = 1;
+
+  // The plain text saved in this revision.
+  string body = 2;
+
+  // When this version of the text was posted or saved.
+  .google.protobuf.Timestamp created_at = 3;
+}
+
+// A comment in a list, with information about its replies.
+message CommentListItem {
+  // The comment or reply on this page.
+  .bitdrift.public.unary.comments.v1.Comment comment = 1;
+
+  // Whether this comment has at least one direct reply, including deleted replies.
+  bool has_replies = 2;
+}
+
+// Selects top-level comments or direct replies to a particular comment.
+message ListCommentsInput {
+  // The ID of the comment whose direct replies to list. Omit for top-level comments.
+  optional string parent_comment_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 36
+    uuid: true
+  }];
+
+  // The page size and continuation token. The default page size is 25. A valid requested
+  // limit greater than 50 returns at most 50 comments. Omit the token for the first page.
+  .bitdrift.public.unary.common.v1.TokenPagination pagination = 2;
+}
+
+// Supplies the text and location for a new comment or reply.
+message CreateCommentInput {
+  // A new UUIDv4 that identifies the comment within this discussion. Reuse the same ID,
+  // parent, and original text when retrying the request after a timeout.
+  string comment_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 36
+    uuid: true
+  }];
+
+  // The ID of the comment to reply to. Omit to start a thread. A reply can be at most
+  // eight levels below a top-level comment.
+  optional string parent_comment_id = 2 [(validate.rules).string = {
+    min_len: 1
+    max_len: 36
+    uuid: true
+  }];
+
+  // The text to post, up to 4,096 UTF-8 bytes. It cannot be blank or contain NUL characters.
+  string body = 3 [(validate.rules).string = {
+    min_len: 1
+    max_len: 4096
+  }];
+}
+
+// Supplies replacement text for a comment or reply.
+message UpdateCommentInput {
+  // The ID of the comment to edit, as returned when listing or creating comments.
+  string comment_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 36
+    uuid: true
+  }];
+
+  // The revision returned with the text you are editing. If it no longer matches,
+  // the edit is rejected without changing the comment.
+  uint64 expected_revision = 2 [(validate.rules).uint64.gt = 0];
+
+  // The new text, up to 4,096 UTF-8 bytes. It cannot be blank or contain NUL characters.
+  string body = 3 [(validate.rules).string = {
+    min_len: 1
+    max_len: 4096
+  }];
+}
+
+// Selects a comment and a page of its saved text revisions.
+message ListCommentRevisionsInput {
+  // The ID of the comment or reply whose revision history to list.
+  string comment_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 36
+    uuid: true
+  }];
+
+  // The page size and continuation token. The default is 25 revisions and the maximum is 50.
+  // Omit the token for the first page.
+  .bitdrift.public.unary.common.v1.TokenPagination pagination = 2;
+}
+
+// Identifies the comment to delete and the version the caller intends to delete.
+message DeleteCommentInput {
+  // The ID of the comment or reply to delete.
+  string comment_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 36
+    uuid: true
+  }];
+
+  // The revision last read. If a live comment has changed since then, deletion is rejected.
+  // Repeating a successful deletion returns the existing deletion marker.
+  uint64 expected_revision = 2 [(validate.rules).uint64.gt = 0];
+}

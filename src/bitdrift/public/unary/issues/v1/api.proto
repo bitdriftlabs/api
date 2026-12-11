@@ -9,15 +9,99 @@ syntax = "proto3";
 
 package bitdrift.public.unary.issues.v1;
 
+import "bitdrift/public/unary/issues/v1/issue_comments.proto";
 import "bitdrift/public/unary/issues/v1/issues.proto";
 
 // Manages crash and issue tracking, including issue groups, individual issues, and feature flag analysis.
+//
+// Posting, editing, and deleting comments require your own user session or a personal
+// access token. Organization tokens, legacy API keys, and impersonated sessions cannot
+// write comments.
 service IssueService {
   // Lists issue groups matching the specified filter criteria.
   rpc ListIssueGroups(.bitdrift.public.unary.issues.v1.ListIssueGroupsRequest) returns (.bitdrift.public.unary.issues.v1.ListIssueGroupsResponse);
 
   // Retrieves a single issue group by ID.
   rpc GetIssueGroup(.bitdrift.public.unary.issues.v1.GetIssueGroupRequest) returns (.bitdrift.public.unary.issues.v1.GetIssueGroupResponse);
+
+  // Lists top-level comments on an issue group or direct replies to one comment.
+  //
+  // Results are ordered newest first. To continue, pass `next_page_token` as
+  // `input.pagination.page_token` with the same group and parent comment. The token
+  // continues the list; it does not freeze the discussion. Deleted comments remain
+  // in the list, and you can still list their replies. An existing group or parent
+  // without comments or replies returns an empty page. A missing group or a parent that
+  // does not belong to the group returns `NotFound`. A token from a different group or
+  // parent returns `InvalidArgument`.
+  rpc ListIssueGroupComments(.bitdrift.public.unary.issues.v1.ListIssueGroupCommentsRequest) returns (.bitdrift.public.unary.issues.v1.ListIssueGroupCommentsResponse);
+
+  // Posts a comment or reply on an issue group.
+  //
+  // Omit `input.parent_comment_id` to start a thread, or set it to the ID of a comment
+  // in the group to reply. For example:
+  //
+  // ```json
+  // {
+  //   "issue_group_id": "6158742901638472951",
+  //   "input": {
+  //     "comment_id": "c092595a-81c2-48a9-8cac-4c89adcbba78",
+  //     "parent_comment_id": "f0219e5d-1d4c-4c61-b062-a173f6e69fd7",
+  //     "body": "I reproduced this on the latest build."
+  //   }
+  // }
+  // ```
+  //
+  // A missing group or a parent that does not belong to the group returns `NotFound`.
+  // Replying directly to a deleted comment or beyond depth 8 returns `FailedPrecondition`.
+  // After a timeout, send the same comment ID, parent, and original text to safely retry.
+  // An exact retry returns the current version of the comment, even if its parent has
+  // since been deleted. Reusing an ID for a different create or for a deleted comment
+  // returns `AlreadyExists`.
+  rpc CreateIssueGroupComment(.bitdrift.public.unary.issues.v1.CreateIssueGroupCommentRequest) returns (.bitdrift.public.unary.issues.v1.CreateIssueGroupCommentResponse);
+
+  // Replaces the text of a comment the caller authored.
+  //
+  // Use `comment.live.revision` from the text you are editing as `input.expected_revision`.
+  // For example, to edit revision 1 of a reply:
+  //
+  // ```json
+  // {
+  //   "issue_group_id": "6158742901638472951",
+  //   "input": {
+  //     "comment_id": "c092595a-81c2-48a9-8cac-4c89adcbba78",
+  //     "expected_revision": "1",
+  //     "body": "I reproduced this on build 327."
+  //   }
+  // }
+  // ```
+  //
+  // A stale revision or a deleted comment returns `FailedPrecondition`. Refresh the comment
+  // before trying again.
+  // Sending unchanged text at the current revision does not mark the comment as edited.
+  // A missing group or a comment that does not belong to the group returns `NotFound`.
+  // Editing another user's comment returns `PermissionDenied`.
+  rpc UpdateIssueGroupComment(.bitdrift.public.unary.issues.v1.UpdateIssueGroupCommentRequest) returns (.bitdrift.public.unary.issues.v1.UpdateIssueGroupCommentResponse);
+
+  // Lists saved text revisions for a comment or reply, newest first.
+  //
+  // The first page starts with the current revision. To continue, pass `next_page_token`
+  // as `input.pagination.page_token` with the same group and comment. An unchanged edit
+  // does not create a revision. Readers can see prior text: editing is not redaction.
+  // A missing or out-of-scope comment returns `NotFound`. A deleted comment returns
+  // `FailedPrecondition`; its history is no longer available.
+  rpc ListIssueGroupCommentRevisions(.bitdrift.public.unary.issues.v1.ListIssueGroupCommentRevisionsRequest) returns (.bitdrift.public.unary.issues.v1.ListIssueGroupCommentRevisionsResponse);
+
+  // Deletes a comment or reply authored by the caller.
+  //
+  // The comment stays in its original position as a deletion marker, with no author
+  // profile, text, or revision history. Existing replies are not deleted or moved.
+  // New replies cannot be added directly to the deleted comment.
+  //
+  // A missing or out-of-scope comment returns `NotFound`. Deleting another user's
+  // comment returns `PermissionDenied`. A stale revision on a live comment returns
+  // `FailedPrecondition`. Use `comment.live.revision` as the expected revision. Repeating
+  // a successful deletion returns the same marker.
+  rpc DeleteIssueGroupComment(.bitdrift.public.unary.issues.v1.DeleteIssueGroupCommentRequest) returns (.bitdrift.public.unary.issues.v1.DeleteIssueGroupCommentResponse);
 
   // Retrieves a single issue by ID.
   rpc GetIssue(.bitdrift.public.unary.issues.v1.GetIssueRequest) returns (.bitdrift.public.unary.issues.v1.GetIssueResponse);
