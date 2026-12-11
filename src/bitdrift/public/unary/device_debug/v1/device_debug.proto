@@ -358,6 +358,10 @@ message DeviceCommandDefinition {
   // Whether the command is enabled for this account. Built-in commands start disabled;
   // registered commands start enabled.
   bool enabled = 3;
+
+  // The principal that originally registered this command. Returned by ListDeviceCommands when
+  // known; omitted for built-in commands and registrations with no recorded principal.
+  .bitdrift.public.unary.common.v1.Owner registered_by = 4;
 }
 
 message ListDeviceCommandsRequest {

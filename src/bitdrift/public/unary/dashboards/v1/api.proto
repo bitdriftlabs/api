@@ -632,8 +632,8 @@ message DeferredChartsDataContext {
 // Used for line charts. Each entry is a rendered time series for the request.
 //
 // For grouped charts, this response returns the visible grouped results, including the
-// `TimeSeries.id` and `labels` pair that callers can reuse with
-// `charts.v1.LimitStrategy.IdentifierMatch`.
+// `TimeSeries.id` and `group_key.exact.labels` that callers can reuse with
+// `charts.v1.LimitStrategy.IdentifierMatch`. The top-K remainder is not an exact group.
 message LineChartResponse {
   // The time series to render in the chart.
   repeated .bitdrift.public.shared.workflows.v1.TimeSeries time_series = 1;
@@ -727,10 +727,23 @@ message TableValue {
 // Data for a metric heat map chart. Each tile contains a reduced metric value
 // and, when available, the corresponding time series for its sparkline.
 message MetricHeatMapChartResponse {
+  // Bucketed samples for a tile's primary metric. The tile owns the group identity and aggregate.
+  message SparklineData {
+    // Samples in time order.
+    repeated .bitdrift.public.shared.workflows.v1.DataPoint data = 1;
+
+    // Duration represented by each data point.
+    .google.protobuf.Duration aggregation_window = 2;
+  }
+
   // A heat map tile for one combination of group-by values.
   message Tile {
-    // The ordered group-by labels identifying this tile.
-    repeated .bitdrift.public.shared.workflows.v1.LabelPair labels = 1 [(validate.rules).repeated.max_items = 100];
+    // Use `group_key.exact.labels` for exact dimensions, or render
+    // `group_key.top_k_remainder` as "Other (top-K)".
+    repeated .bitdrift.public.shared.workflows.v1.LabelPair labels = 1 [
+      deprecated = true,
+      (validate.rules).repeated.max_items = 100
+    ];
 
     // The aggregate primary metric value for this tile.
     .bitdrift.public.unary.dashboards.v1.TableValue value = 2 [(validate.rules).message = {required: true}];
@@ -738,8 +751,18 @@ message MetricHeatMapChartResponse {
     // The positive finite value that determines this tile's relative area.
     double size = 3;
 
-    // The optional primary metric time series for this tile's sparkline.
-    .bitdrift.public.shared.workflows.v1.TimeSeries sparkline = 4;
+    // Use `sparkline_data` for samples and bucket width, `value` for the tile's aggregate,
+    // `time_series_id` for chart metadata, and `group_key` for the tile's group.
+    .bitdrift.public.shared.workflows.v1.TimeSeries sparkline = 4 [deprecated = true];
+
+    // The group this tile represents, when the result is grouped.
+    .bitdrift.public.shared.workflows.v1.GroupKey group_key = 5;
+
+    // The primary metric's sparkline, when requested and available.
+    .bitdrift.public.unary.dashboards.v1.MetricHeatMapChartResponse.SparklineData sparkline_data = 6;
+
+    // The ID that associates this tile with its configured metric time series in the chart metadata.
+    string time_series_id = 7;
   }
 
   // Tiles sorted by descending area.
@@ -748,14 +771,18 @@ message MetricHeatMapChartResponse {
 
 // A table row for one combination of group-by values.
 message TableRow {
-  // Values that match `group_column_key_names`.
-  repeated string group_column_values = 1;
+  // Use `group_key.exact.labels` for values in `group_column_key_names` order. Render
+  // `group_key.top_k_remainder` as "Other (top-K)" instead of a dimension tuple.
+  repeated string group_column_values = 1 [deprecated = true];
 
   // Values that match `value_column_key_names`.
   repeated .bitdrift.public.unary.dashboards.v1.TableValue aggregated_values = 2;
 
   // The unique devices count based on the TrackUnique configuration.
   optional uint64 unique_devices = 3;
+
+  // The group this row represents, when the result is grouped.
+  .bitdrift.public.shared.workflows.v1.GroupKey group_key = 4;
 }
 
 // Data for a funnel chart.
@@ -783,14 +810,18 @@ message HistogramBarChartResponse {
 
   // Histogram buckets for one combination of group-by values.
   message PerGroupBy {
-    // The value of the dimension that this group represents.
-    repeated string dimensions = 1;
+    // Use `group_key.exact.labels` for values in `dimension_names` order. Render
+    // `group_key.top_k_remainder` as "Other (top-K)" instead of a dimension tuple.
+    repeated string dimensions = 1 [deprecated = true];
 
     // The list of buckets for this histogram bar chart.
     repeated .bitdrift.public.unary.dashboards.v1.HistogramBarChartResponse.Bucket buckets = 2;
 
     // The unique devices for the entire table based on the TrackUnique configuration.
     optional uint64 unique_devices = 3;
+
+    // The group these buckets represent, when the result is grouped.
+    .bitdrift.public.shared.workflows.v1.GroupKey group_key = 5;
   }
 
   // Histogram data for one time series in the chart.
@@ -1271,11 +1302,11 @@ service DashboardService {
 
   // Retrieves chart data for one or more charts.
   //
-  // Returns rendered chart output such as time-series values, labels, and table rows. For grouped
-  // charts, callers can reuse each returned `TimeSeries.id` together with its full `labels` set to
-  // build `charts.v1.LimitStrategy.IdentifierMatch` in a later request. When unique-device counts
-  // are deferred, the response includes per-chart deferred dimensions and a response-level context
-  // that can be passed to HydrateChartsData.
+  // Returns chart output such as time-series values, group keys, and table rows. To select an
+  // exact time series in a later request, copy its `id` and `group_key.exact.labels` into a
+  // `charts.v1.LimitStrategy.IdentifierMatch.DimensionIdentifier`. Do not treat the top-K
+  // remainder as a label value. When unique-device counts are deferred, the response includes
+  // per-chart deferred dimensions and a response-level context that can be passed to HydrateChartsData.
   rpc GetChartsData(.bitdrift.public.unary.dashboards.v1.GetChartsDataRequest) returns (.bitdrift.public.unary.dashboards.v1.GetChartsDataResponse);
 
   // Hydrates deferred chart data for a prior GetChartsData execution.

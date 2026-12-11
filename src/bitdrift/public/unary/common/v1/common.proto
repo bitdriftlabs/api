@@ -13,6 +13,44 @@ import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "validate/validate.proto";
 
+// A custom key/value attribute assigned to a resource.
+message Attribute {
+  // The attribute key.
+  string key = 1 [(validate.rules).string = {min_len: 1}];
+
+  // The attribute value.
+  string value = 2 [(validate.rules).string = {min_len: 1}];
+}
+
+// A single change to a custom attribute.
+message UpdateAttributeOperation {
+  // The kind of attribute change.
+  enum OperationType {
+    // No operation type is specified. This value is rejected.
+    OPERATION_TYPE_UNSPECIFIED = 0;
+    // Sets the attribute to `value`, adding the attribute if it does not exist.
+    UPSERT = 1;
+    // Removes the attribute.
+    REMOVE = 2;
+  }
+
+  // The type of update operation to perform.
+  .bitdrift.public.unary.common.v1.UpdateAttributeOperation.OperationType operation_type = 1 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+
+  // The attribute key to update. For example, "priority" or "customer_impact".
+  string key = 2 [(validate.rules).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // The new value for the attribute. This is required for the `UPSERT` operation, and should be
+  // left empty for `REMOVE` operations.
+  string value = 3 [(validate.rules).string = {max_len: 1024}];
+}
+
 // A tag assigned to a resource.
 message Tag {
   // The raw value of the tag, used for filtering.

@@ -992,10 +992,15 @@ message GetAlertsResponse {
     string chart_name = 5;
   }
 
-  // Identifies an Issue View and the alert attached to it.
+  // Identifies an Issue View and its alert or notification.
   message IssueViewSource {
-    // Stable alert UUID within the Issue View.
-    string alert_uuid = 1;
+    oneof id {
+      // Stable alert UUID within the Issue View.
+      string alert_uuid = 1;
+
+      // Stable notification ID within the Issue View. Pass it to `IssuesAlertsService.GetNotification`.
+      string notification_id = 4;
+    }
 
     // Issue View ID.
     string view_id = 2;
@@ -1010,7 +1015,7 @@ message GetAlertsResponse {
       // Workflow chart containing the alert.
       .bitdrift.public.unary.alerts.v1.GetAlertsResponse.WorkflowChartSource workflow_chart = 1;
 
-      // Issue View containing the alert.
+      // Issue View containing the alert or notification.
       .bitdrift.public.unary.alerts.v1.GetAlertsResponse.IssueViewSource issue_view = 2;
     }
   }
@@ -1045,8 +1050,8 @@ message GetAlertsResponse {
     .google.protobuf.Timestamp created_at = 10;
 
     // Time when the authenticated user most recently viewed this alert.
-    // Updated only by `AlertsService.GetAlert` for workflow alerts or
-    // `IssuesAlertsService.GetAlert` for issue alerts. Configuration, list, and history reads do not update it.
+    // Updated by `AlertsService.GetAlert` for workflow alerts, `IssuesAlertsService.GetAlert` for
+    // issue alerts, and `IssuesAlertsService.GetNotification` for issue notifications.
     .google.protobuf.Timestamp current_user_last_viewed = 11;
   }
 

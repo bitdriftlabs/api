@@ -215,6 +215,33 @@ message GetIssueAlertResponse {
   .bitdrift.public.unary.alerts.v1.GetIssuesAlertConfigResponse.PerAlertInfo info = 2;
 }
 
+// Requests one issue notification and records that the authenticated user viewed it.
+message GetIssueNotificationRequest {
+  // Issue View containing the notification.
+  string view_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+
+  // Stable ID of an issue notification as returned in the alert list.
+  string notification_id = 2 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+}
+
+// Returns one issue notification and its per-user state.
+message GetIssueNotificationResponse {
+  // Stable ID of the requested notification.
+  string notification_id = 1;
+
+  // Delivery settings for each configured target.
+  repeated .bitdrift.public.unary.alerts.v1.RateLimitedNotificationConfig notifications = 2;
+
+  // Time when the authenticated user most recently viewed this notification.
+  .google.protobuf.Timestamp current_user_last_viewed = 3;
+}
+
 // Requests creation, update, or deletion of an issues alert configuration.
 message UpsertIssuesAlertConfigRequest {
   // The issues view ID that the config is associated with.
@@ -431,6 +458,11 @@ service IssuesAlertsService {
   //
   // Records that the authenticated user viewed this alert and returns the updated last-viewed timestamp.
   rpc GetAlert(.bitdrift.public.unary.alerts.v1.GetIssueAlertRequest) returns (.bitdrift.public.unary.alerts.v1.GetIssueAlertResponse);
+
+  // Retrieves one issue notification.
+  //
+  // Records that the authenticated user viewed this notification and returns the updated last-viewed timestamp.
+  rpc GetNotification(.bitdrift.public.unary.alerts.v1.GetIssueNotificationRequest) returns (.bitdrift.public.unary.alerts.v1.GetIssueNotificationResponse);
 
   // Gets the alert configuration for an issues view.
   rpc GetAlertConfig(.bitdrift.public.unary.alerts.v1.GetIssuesAlertConfigRequest) returns (.bitdrift.public.unary.alerts.v1.GetIssuesAlertConfigResponse);
