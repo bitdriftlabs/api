@@ -215,7 +215,10 @@ message LogUploadIntentResponse {
   // The UUID of the intent being negotiated.
   string intent_uuid = 1;
 
-  message UploadImmediately {}
+  message UploadImmediately {
+    // Only present for an approved Record Group intent.
+    optional string dump_id = 1 [(validate.rules).string.uuid = true];
+  }
 
   message Drop {
     // If the upload intent was a ListenerUpload the entire upload should be canceled.
@@ -278,6 +281,9 @@ message LogUploadRequest {
   // version. A version a log refers to may be missing when the client no longer has it; the
   // server then marks that log as missing its persistent fields.
   repeated FieldSet field_sets = 9;
+
+  // Applies to every log in this batch. Empty for ordinary uploads.
+  repeated string dump_ids = 10 [(validate.rules).repeated = {max_items: 5, items: {string: {uuid: true}}}];
 }
 
 // The full set of persistent log fields at one field-set version.
@@ -824,6 +830,9 @@ message FlushBuffers {
   // The streaming configuration to apply when buffer flushing occurs. If not specified, no subsequent
   // log streaming will occur when the specified buffers are flushed.
   workflow.v1.Workflow.Action.ActionFlushBuffers.Streaming streaming = 2;
+
+  // Present only when joining a group recording.
+  optional string dump_id = 3 [(validate.rules).string.uuid = true];
 }
 
 // Structured data supplied with a terminal device command result. Artifact bytes are uploaded
