@@ -257,10 +257,18 @@ message Workflow {
       ActionGenerateLog action_generate_log = 5;
       ActionStartTracing action_start_tracing = 6;
       ActionRunCommand action_run_command = 7;
+      ActionRecordGroup action_record_group = 8;
     }
 
     reserved 4;
     reserved "action_take_screenshot";
+
+    // Requests a recording from devices that share the configured application label.
+    message ActionRecordGroup {
+      string action_id = 1 [(validate.rules).string.min_len = 1];
+      // An empty list selects all eligible trigger buffers.
+      repeated string buffer_ids = 2;
+    }
 
     // Specifies that the current session will start trace sampling. Tracing will stop when the
     // workflow run ends. The exception to this is if the run results in a flush. If this happens,
