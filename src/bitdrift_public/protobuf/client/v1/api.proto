@@ -832,6 +832,23 @@ message DeviceCommandResultContext {
   // Command- or transport-supplied fields describing the terminal result. Binary values are
   // rejected; artifacts must use `UploadArtifactRequest`.
   map<string, logging.v1.Data> fields = 1 [(validate.rules).map.max_pairs = 100];
+
+  // Best-effort accounting for the trigger buffers included in a successful manual dump.
+  repeated BufferDumpSummary buffer_dump_summaries = 2;
+}
+
+// Accounting for one trigger buffer in a successful manual dump.
+message BufferDumpSummary {
+  // The configured identifier of the trigger buffer.
+  string buffer_id = 1;
+  // The snapshot time of the last recorded successful drain that consumed records.
+  google.protobuf.Timestamp last_drained_at = 2;
+  // Minimum number of older records observed evicted to make room for new writes since
+  // last_drained_at. Omission means unknown; zero does not mean the log history is complete.
+  optional uint64 records_overwritten_since_last_drain = 3;
+  // Matching records were being routed to continuous upload when the dump was requested.
+  // Absence or false makes no claim, and true does not establish delivery.
+  optional bool redirected_to_continuous_upload = 4;
 }
 
 // Reports an update from a device command.
