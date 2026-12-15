@@ -1,0 +1,18 @@
+// api - bitdrift's client/server API definitions
+// Copyright Bitdrift, Inc. All rights reserved.
+//
+// Use of this source code and APIs are governed by a source available license that can be found in
+// the LICENSE file or at:
+// https://polyformproject.org/wp-content/uploads/2020/06/PolyForm-Shield-1.0.0.txt
+
+syntax = "proto3";
+
+package bitdrift_public.protobuf.platform.v1;
+
+// A device platform shared by the SDK command protocol and server-side telemetry.
+enum Platform {
+  PLATFORM_UNSPECIFIED = 0;
+  ANDROID = 1;
+  APPLE = 2;
+  WEB = 3;
+}

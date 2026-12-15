@@ -10,6 +10,7 @@ syntax = "proto3";
 package bitdrift_public.protobuf.workflow.v1;
 
 import "bitdrift_public/protobuf/logging/v1/payload.proto";
+import "bitdrift_public/protobuf/platform/v1/platform.proto";
 import "google/protobuf/descriptor.proto";
 import "validate/validate.proto";
 
@@ -18,14 +19,8 @@ import "validate/validate.proto";
 // supplied or filled from a default. Omitted argument requirements inherit the command's
 // requirements; they never widen them.
 message DeviceCommandAvailability {
-  enum Platform {
-    PLATFORM_UNSPECIFIED = 0;
-    ANDROID = 1;
-    APPLE = 2;
-  }
-
   message PlatformSupport {
-    Platform platform = 1 [(validate.rules).enum.defined_only = true];
+    bitdrift_public.protobuf.platform.v1.Platform platform = 1 [(validate.rules).enum.defined_only = true];
     // Inclusive OS release floor, not an Android API level. Numeric components are compared with
     // missing trailing components treated as zero. Apple denotes the entire platform family.
     // Required on commands; omission on an argument inherits the command's floor for this platform.
