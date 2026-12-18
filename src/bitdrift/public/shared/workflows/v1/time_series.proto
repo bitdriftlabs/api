@@ -106,10 +106,6 @@ message TimeSeries {
   // metadata, including its title, in resolved chart responses.
   string id = 1 [(validate.rules).string = {min_len: 1}];
 
-  // Use `group_key.exact.labels` for exact dimensions and `percentile` for histogram quantiles.
-  // Render `group_key.top_k_remainder` as "Other (top-K)" instead of a dimension value.
-  repeated .bitdrift.public.shared.workflows.v1.LabelPair labels = 2 [deprecated = true];
-
   // The data points in this time series.
   repeated .bitdrift.public.shared.workflows.v1.DataPoint data = 3;
 

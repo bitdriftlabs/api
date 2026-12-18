@@ -116,6 +116,15 @@ message FetchCapturedSessionsResponse {
 }
 
 message FetchCapturedSessionsByDeviceIdRequest {
+  // Searches for captured sessions with activity in a window of at most one hour.
+  message ActivityWindowQuery {
+    // The inclusive start of the activity window.
+    .google.protobuf.Timestamp start_at = 1 [(validate.rules).message.required = true];
+
+    // The exclusive end of the activity window.
+    .google.protobuf.Timestamp end_at = 2 [(validate.rules).message.required = true];
+  }
+
   message ProximityQuery {
     // The approximate first-seen time of the target session. The service searches within 30 days
     // before and after this time to locate the target session for the device.
@@ -143,10 +152,33 @@ message FetchCapturedSessionsByDeviceIdRequest {
     option (validate.required) = true;
     // Returns sessions near the target session for this device ID.
     .bitdrift.public.unary.workflows.v1.FetchCapturedSessionsByDeviceIdRequest.ProximityQuery proximity_query = 2;
+
+    // Returns up to ten captured sessions with observed activity in a time window.
+    .bitdrift.public.unary.workflows.v1.FetchCapturedSessionsByDeviceIdRequest.ActivityWindowQuery activity_window_query = 3;
   }
 }
 
 message FetchCapturedSessionsByDeviceIdResponse {
+  // Candidate sessions from an activity window.
+  message ActivityWindowQuery {
+    // A captured session whose indexed activity bounds overlap the window.
+    message Session {
+      // The captured session ID.
+      string session_id = 1 [(validate.rules).string.min_len = 1];
+
+      // The time of the session's earliest observed activity.
+      .google.protobuf.Timestamp first_seen = 2 [(validate.rules).message.required = true];
+
+      // The time of the session's latest observed activity.
+      .google.protobuf.Timestamp last_seen = 3 [(validate.rules).message.required = true];
+    }
+
+    // Up to ten candidates ordered by latest observed activity, then by session ID.
+    // The search considers up to 64 sessions by most recent start time, starting no earlier
+    // than 24 hours before the window. Other overlapping sessions may be absent.
+    repeated .bitdrift.public.unary.workflows.v1.FetchCapturedSessionsByDeviceIdResponse.ActivityWindowQuery.Session sessions = 1 [(validate.rules).repeated.max_items = 10];
+  }
+
   message DeviceIdSession {
     // The captured session ID.
     string session_id = 1 [(validate.rules).string = {min_len: 1}];
@@ -167,6 +199,9 @@ message FetchCapturedSessionsByDeviceIdResponse {
     option (validate.required) = true;
     // The sessions returned around the target session.
     .bitdrift.public.unary.workflows.v1.FetchCapturedSessionsByDeviceIdResponse.ProximityQuery proximity_query = 1;
+
+    // The captured sessions found in the activity window.
+    .bitdrift.public.unary.workflows.v1.FetchCapturedSessionsByDeviceIdResponse.ActivityWindowQuery activity_window_query = 2;
   }
 }
 
@@ -175,6 +210,6 @@ service WorkflowDataService {
   // Fetches captured sessions matching the given criteria, optionally scoped to a specific action.
   rpc FetchCapturedSessions(.bitdrift.public.unary.workflows.v1.FetchCapturedSessionsRequest) returns (.bitdrift.public.unary.workflows.v1.FetchCapturedSessionsResponse);
 
-  // Fetches sessions for a device that were observed around a target session.
+  // Retrieves captured sessions for a device around a target session or within an activity window.
   rpc FetchCapturedSessionsByDeviceId(.bitdrift.public.unary.workflows.v1.FetchCapturedSessionsByDeviceIdRequest) returns (.bitdrift.public.unary.workflows.v1.FetchCapturedSessionsByDeviceIdResponse);
 }
