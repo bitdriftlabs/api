@@ -393,6 +393,23 @@ message ListDashboardsRequest {
 
     // Whether to filter dashboards by those that are marked as favorites.
     optional bool favorites = 3;
+
+    // An optional structured workflow tag filter. This supports combining include and exclude predicates
+    // using logical OR of AND groups. Direct dashboard tags are not considered by this filter.
+    // If unset, dashboards will not be filtered by workflow tags.
+    .bitdrift.public.unary.workflows.v1.WorkflowListQuery.TagFilter workflow_tags = 4;
+
+    // Matches dashboards with any of these direct or inherited workflow tags.
+    // Combined with `workflow_tags` and other filters using logical AND. An empty list does not filter tags.
+    repeated string tags = 5 [(validate.rules).repeated = {
+      max_items: 20
+      items: {
+        string: {
+          min_len: 1
+          max_len: 100
+        }
+      }
+    }];
   }
 
   // A dashboard attribute and direction to order results by.
@@ -1002,6 +1019,52 @@ message GetUniqueAppIdsResponse {
   bool versions_limited = 8;
 }
 
+// Selects a workflow chart series and time range for retrieving example label combinations.
+message GetCardinalityExamplesRequest {
+  // Selects the complete label sets, including platform and app labels when present.
+  message TotalCardinalityRequest {}
+
+  // Selects only the labels used to group the series.
+  message GroupByCardinalityRequest {}
+
+  // Identifies a workflow chart series. The workflow chart must specify an aggregated action ID.
+  .bitdrift.public.unary.charts.v1.ChartIdentifier chart_id = 1 [(validate.rules).message = {required: true}];
+
+  // The required time range from which to retrieve examples.
+  .bitdrift.public.unary.common.v1.TimeRange time_range = 8;
+
+  // Filters examples by platform and optionally by app and app version. Filtering can return
+  // fewer examples because the examples are not sampled separately for each platform or app.
+  repeated .bitdrift.public.shared.platform.v1.Platform platform_filter = 4 [(validate.rules).repeated = {max_items: 25}];
+
+  // The number of examples to return. If not set, defaults to 100.
+  optional uint32 limit = 5 [(validate.rules).uint32 = {
+    gte: 1
+    lte: 1000
+  }];
+
+  oneof request_type {
+    option (validate.required) = true;
+    // Returns complete label sets.
+    .bitdrift.public.unary.dashboards.v1.GetCardinalityExamplesRequest.TotalCardinalityRequest total_cardinality_request = 6;
+
+    // Returns only the labels used to group the series.
+    .bitdrift.public.unary.dashboards.v1.GetCardinalityExamplesRequest.GroupByCardinalityRequest group_by_cardinality_request = 7;
+  }
+}
+
+// Example label combinations observed for the requested series.
+message GetCardinalityExamplesResponse {
+  // One observed combination of labels.
+  message LabelSet {
+    // The labels in the combination.
+    repeated .bitdrift.public.shared.workflows.v1.LabelPair labels = 1;
+  }
+
+  // The example combinations, up to the requested limit.
+  repeated .bitdrift.public.unary.dashboards.v1.GetCardinalityExamplesResponse.LabelSet label_sets = 1;
+}
+
 // A non-chart component on a dashboard, such as text or a divider.
 message DashboardStylisticComponent {
   // A divider that separates sections of a dashboard. Dividers have no additional options.
@@ -1242,6 +1305,10 @@ message ListChartsRequest {
 
     // An optional partial chart name to filter charts by. This will return all charts whose names contain the provided string, case-insensitively.
     optional string chart_name = 4 [(validate.rules).string = {max_len: 255}];
+
+    // An optional structured workflow tag filter. This supports combining include and exclude predicates
+    // using logical OR of AND groups. If unset, charts will not be filtered by tags.
+    .bitdrift.public.unary.workflows.v1.WorkflowListQuery.TagFilter workflow_tags = 5;
   }
 
   // The offset and limit of the page of charts to return.
@@ -1257,6 +1324,48 @@ message ListChartsResponse {
   repeated .bitdrift.public.unary.dashboards.v1.ResolvedChart charts = 1;
 
   // The total number of charts that match the request filters.
+  uint32 total_count = 2;
+}
+
+// Selects a page of script error metrics for a workflow.
+message ListWorkflowScriptMetricsRequest {
+  // The ID of the workflow whose script errors are listed.
+  string workflow_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+
+  // Limits the results to the workflow step with this match ID.
+  optional string match_id = 2 [(validate.rules).string = {max_len: 255}];
+
+  // The offset and limit of the page to return. Defaults to offset 0 and a limit of 50.
+  .bitdrift.public.unary.common.v1.Pagination pagination = 3;
+}
+
+// A page of script error metrics and the total number of matching metrics.
+message ListWorkflowScriptMetricsResponse {
+  // Occurrences of a script error at a specific step and line number.
+  message Metric {
+    // The match ID of the step where the error occurred.
+    string match_id = 1;
+
+    // The script line number where the error occurred.
+    uint32 lineno = 2;
+
+    // The script error message.
+    string error_message = 3;
+
+    // The most recent occurrence of the error.
+    .google.protobuf.Timestamp last_seen = 4;
+
+    // The number of occurrences with this match ID, line number, and error message.
+    uint64 count = 5;
+  }
+
+  // The metrics on the requested page.
+  repeated .bitdrift.public.unary.dashboards.v1.ListWorkflowScriptMetricsResponse.Metric metrics = 1;
+
+  // The total number of matching metrics across all pages.
   uint32 total_count = 2;
 }
 
@@ -1304,6 +1413,9 @@ service DashboardService {
   // the specified time range.
   rpc GetUniqueAppIds(.bitdrift.public.unary.dashboards.v1.GetUniqueAppIdsRequest) returns (.bitdrift.public.unary.dashboards.v1.GetUniqueAppIdsResponse);
 
+  // Retrieves example label combinations for a workflow chart series.
+  rpc GetCardinalityExamples(.bitdrift.public.unary.dashboards.v1.GetCardinalityExamplesRequest) returns (.bitdrift.public.unary.dashboards.v1.GetCardinalityExamplesResponse);
+
   // Toggles the favorite status of a custom dashboard for the current user.
   rpc FavoriteCustomDashboard(.bitdrift.public.unary.dashboards.v1.FavoriteCustomDashboardRequest) returns (.bitdrift.public.unary.dashboards.v1.FavoriteCustomDashboardResponse);
 
@@ -1329,4 +1441,7 @@ service DashboardService {
 
   // Lists all charts available to the user.
   rpc ListCharts(.bitdrift.public.unary.dashboards.v1.ListChartsRequest) returns (.bitdrift.public.unary.dashboards.v1.ListChartsResponse);
+
+  // Lists script error metrics for a workflow.
+  rpc ListWorkflowScriptMetrics(.bitdrift.public.unary.dashboards.v1.ListWorkflowScriptMetricsRequest) returns (.bitdrift.public.unary.dashboards.v1.ListWorkflowScriptMetricsResponse);
 }

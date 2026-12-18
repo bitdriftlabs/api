@@ -14,6 +14,7 @@ import "bitdrift/public/unary/admin/v1/admin.proto";
 import "bitdrift/public/unary/admin/v1/connector.proto";
 import "bitdrift/public/unary/admin/v1/keys.proto";
 import "bitdrift/public/unary/admin/v1/notifications.proto";
+import "bitdrift/public/unary/admin/v1/symbolication.proto";
 import "bitdrift/public/unary/admin/v1/teams.proto";
 import "bitdrift/public/unary/admin/v1/users.proto";
 import "bitdrift/public/unary/admin/v1/view.proto";
@@ -60,6 +61,15 @@ service AdminService {
 
   // Sends a test alert notification to validate formatting and mentions.
   rpc TestAlertNotification(.bitdrift.public.unary.admin.v1.TestAlertNotificationRequest) returns (.bitdrift.public.unary.admin.v1.TestAlertNotificationResponse);
+
+  // Retrieves the Ripsaw script that customizes issue grouping for the organization.
+  rpc GetGroupingScript(.bitdrift.public.unary.admin.v1.GetGroupingScriptRequest) returns (.bitdrift.public.unary.admin.v1.GetGroupingScriptResponse);
+
+  // Sets the Ripsaw script that customizes issue grouping for the organization.
+  rpc UpdateGroupingScript(.bitdrift.public.unary.admin.v1.UpdateGroupingScriptRequest) returns (.bitdrift.public.unary.admin.v1.UpdateGroupingScriptResponse);
+
+  // Removes the Ripsaw script that customizes issue grouping for the organization.
+  rpc DeleteGroupingScript(.bitdrift.public.unary.admin.v1.DeleteGroupingScriptRequest) returns (.bitdrift.public.unary.admin.v1.DeleteGroupingScriptResponse);
 
   // Creates a view or updates an existing view for the organization.
   rpc UpsertView(.bitdrift.public.unary.admin.v1.UpsertViewRequest) returns (.bitdrift.public.unary.admin.v1.UpsertViewResponse);

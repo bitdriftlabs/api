@@ -18,6 +18,12 @@ message ChartMetadata {
 
   message SankeyChartMetadata {}
 
+  // Display settings for a tree map chart.
+  message TreeMapChartMetadata {
+    // The unit used to format tree map values.
+    .bitdrift.public.unary.charts.v1.ChartMetadata.MetricChartMetadata.TimeSeriesMetadata.Axis.Unit unit = 1 [(validate.rules).enum = {defined_only: true}];
+  }
+
   message MetricChartMetadata {
     message TimeSeriesMetadata {
       enum TopKAlgorithm {
@@ -305,6 +311,18 @@ message ChartMetadata {
     // its server-generated time_series_id.
     repeated .bitdrift.public.unary.charts.v1.ChartMetadata.MetricChartMetadata.TimeSeriesMetadata metadata = 4 [(validate.rules).repeated = {max_items: 100}];
 
+    // The saved percentile selections for this chart when histogram percentiles are configurable.
+    // Each value must be in the range 0.0 to 1.0.
+    repeated float selected_percentiles = 5 [(validate.rules).repeated = {
+      max_items: 20
+      items: {
+        float: {
+          gte: 0.0
+          lte: 1.0
+        }
+      }
+    }];
+
     // Heat map properties, set independently from `display_mode`.
     .bitdrift.public.unary.charts.v1.ChartMetadata.MetricChartMetadata.HeatMapConfiguration heat_map_configuration = 12;
   }
@@ -349,6 +367,9 @@ message ChartMetadata {
 
     // Metadata for sankey charts.
     .bitdrift.public.unary.charts.v1.ChartMetadata.SankeyChartMetadata sankey_chart_metadata = 7;
+
+    // Metadata for tree map charts.
+    .bitdrift.public.unary.charts.v1.ChartMetadata.TreeMapChartMetadata tree_map_chart_metadata = 8;
   }
 }
 
