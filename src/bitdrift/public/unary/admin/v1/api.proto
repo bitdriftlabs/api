@@ -26,6 +26,12 @@ service AdminService {
   // Retrieves Slack connection readiness without starting authorization or modifying the connection.
   rpc GetSlackAppConnectionStatus(.bitdrift.public.unary.admin.v1.GetSlackAppConnectionStatusRequest) returns (.bitdrift.public.unary.admin.v1.GetSlackAppConnectionStatusResponse);
 
+  // Updates delivery settings for the organization's Slack connection.
+  //
+  // Changes apply when alerts resolve, including alerts that are already open. No new Slack
+  // authorization is required to change these settings.
+  rpc UpdateSlackAppConnectionSettings(.bitdrift.public.unary.admin.v1.UpdateSlackAppConnectionSettingsRequest) returns (.bitdrift.public.unary.admin.v1.UpdateSlackAppConnectionSettingsResponse);
+
   // Lists workspaces where the Slack app is authorized to operate.
   rpc ListSlackAppWorkspaces(.bitdrift.public.unary.admin.v1.ListSlackAppWorkspacesRequest) returns (.bitdrift.public.unary.admin.v1.ListSlackAppWorkspacesResponse);
 

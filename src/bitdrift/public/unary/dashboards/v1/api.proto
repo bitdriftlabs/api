@@ -738,22 +738,11 @@ message MetricHeatMapChartResponse {
 
   // A heat map tile for one combination of group-by values.
   message Tile {
-    // Use `group_key.exact.labels` for exact dimensions, or render
-    // `group_key.top_k_remainder` as "Other (top-K)".
-    repeated .bitdrift.public.shared.workflows.v1.LabelPair labels = 1 [
-      deprecated = true,
-      (validate.rules).repeated.max_items = 100
-    ];
-
     // The aggregate primary metric value for this tile.
     .bitdrift.public.unary.dashboards.v1.TableValue value = 2 [(validate.rules).message = {required: true}];
 
     // The positive finite value that determines this tile's relative area.
     double size = 3;
-
-    // Use `sparkline_data` for samples and bucket width, `value` for the tile's aggregate,
-    // `time_series_id` for chart metadata, and `group_key` for the tile's group.
-    .bitdrift.public.shared.workflows.v1.TimeSeries sparkline = 4 [deprecated = true];
 
     // The group this tile represents, when the result is grouped.
     .bitdrift.public.shared.workflows.v1.GroupKey group_key = 5;
@@ -771,10 +760,6 @@ message MetricHeatMapChartResponse {
 
 // A table row for one combination of group-by values.
 message TableRow {
-  // Use `group_key.exact.labels` for values in `group_column_key_names` order. Render
-  // `group_key.top_k_remainder` as "Other (top-K)" instead of a dimension tuple.
-  repeated string group_column_values = 1 [deprecated = true];
-
   // Values that match `value_column_key_names`.
   repeated .bitdrift.public.unary.dashboards.v1.TableValue aggregated_values = 2;
 
@@ -810,10 +795,6 @@ message HistogramBarChartResponse {
 
   // Histogram buckets for one combination of group-by values.
   message PerGroupBy {
-    // Use `group_key.exact.labels` for values in `dimension_names` order. Render
-    // `group_key.top_k_remainder` as "Other (top-K)" instead of a dimension tuple.
-    repeated string dimensions = 1 [deprecated = true];
-
     // The list of buckets for this histogram bar chart.
     repeated .bitdrift.public.unary.dashboards.v1.HistogramBarChartResponse.Bucket buckets = 2;
 
