@@ -247,6 +247,9 @@ message IssueGroup {
 
     // The number of unique sessions in which this issue was reported.
     uint64 session_count = 5;
+
+    // The number of times this was reported in total, subject to the filters applied.
+    uint64 total_count = 7;
   }
 
   // The unique identifier for the issue group.
@@ -288,6 +291,9 @@ message GetIssueGroupRequest {
   // Selects the issues counted in the issue group's stats. When omitted, the last 7 days of issues
   // are used.
   .bitdrift.public.unary.issues.v1.IssueQuery issue_query = 6;
+
+  // When true, omits the issue group's time-series events from the response.
+  bool skip_events = 8;
 }
 
 // Returns the requested issue group.
@@ -345,6 +351,9 @@ message ListIssueGroupsRequest {
 
   // Orders issue groups by caller-visible attributes. Apply criteria in the order provided.
   repeated .bitdrift.public.unary.issues.v1.ListIssueGroupsRequest.Sort sort = 7 [(validate.rules).repeated = {max_items: 100}];
+
+  // When true, omits time-series events from the returned issue groups.
+  bool skip_events = 8;
 
   // An optional issue-group view whose saved query is the base for this request. Each field set in
   // issue_query or issue_group_query replaces the matching saved field; unset fields keep the saved
@@ -520,6 +529,18 @@ message IssueProfile {
 
 // Requests a page of issues in an issue group.
 message ListIssuesRequest {
+  // Selects whether results are limited to issues with captured session data.
+  enum SessionCaptureFilter {
+    // Behaves like `ALL_ISSUES`.
+    SESSION_CAPTURE_FILTER_UNSPECIFIED = 0;
+    // Returns all issues without additional session-capture filtering.
+    ALL_ISSUES = 1;
+    // Returns only issues whose associated session has captured data. Capture records are
+    // matched from a monthly cutoff between one day and about 32 days before the requested start
+    // time, so a session whose captured data is all older than that cutoff is not included.
+    CAPTURED_SESSIONS_ONLY = 2;
+  }
+
   // A sort criterion for issues.
   message Sort {
     // The issue attributes that results can be ordered by.
@@ -594,6 +615,9 @@ message ListIssuesRequest {
 
   // Orders issues by caller-visible attributes. Apply criteria in the order provided.
   repeated .bitdrift.public.unary.issues.v1.ListIssuesRequest.Sort sort = 7 [(validate.rules).repeated = {max_items: 100}];
+
+  // Optionally limits the list to issues whose associated session has captured data.
+  .bitdrift.public.unary.issues.v1.ListIssuesRequest.SessionCaptureFilter session_capture_filter = 8 [(validate.rules).enum = {defined_only: true}];
 }
 
 // Returns a page of issues.

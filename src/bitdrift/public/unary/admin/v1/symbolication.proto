@@ -1,0 +1,42 @@
+// api - bitdrift's client/server API definitions
+// Copyright Bitdrift, Inc. All rights reserved.
+//
+// Use of this source code and APIs are governed by a source available license that can be found in
+// the LICENSE file or at:
+// https://polyformproject.org/wp-content/uploads/2020/06/PolyForm-Shield-1.0.0.txt
+
+syntax = "proto3";
+
+package bitdrift.public.unary.admin.v1;
+
+import "validate/validate.proto";
+
+// Sets the organization's custom issue grouping script.
+message UpdateGroupingScriptRequest {
+  // The Ripsaw program that customizes issue grouping.
+  string program = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 8192
+  }];
+}
+
+// Requests the organization's custom issue grouping script.
+message GetGroupingScriptRequest {}
+
+// Returns the organization's custom issue grouping script, if configured.
+message GetGroupingScriptResponse {
+  // The Ripsaw program that customizes issue grouping. Unset if no custom program is configured.
+  optional string program = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 8192
+  }];
+}
+
+// Confirms the issue grouping script was updated.
+message UpdateGroupingScriptResponse {}
+
+// Requests removal of the organization's custom issue grouping script.
+message DeleteGroupingScriptRequest {}
+
+// Confirms the issue grouping script was removed.
+message DeleteGroupingScriptResponse {}
