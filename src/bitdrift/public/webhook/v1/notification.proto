@@ -46,6 +46,9 @@ message WebhookNotification {
     // A notification for a new issue.
     .bitdrift.public.webhook.v1.IssueNotification issue_notification = 7;
   }
+
+  // True for a production-shaped sample. Absent from live notifications and delivery checks.
+  bool is_test = 11;
 }
 
 // Represents a webhook test event used to validate delivery.
