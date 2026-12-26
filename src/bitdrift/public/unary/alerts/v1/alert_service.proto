@@ -1,0 +1,196 @@
+// api - bitdrift's client/server API definitions
+// Copyright Bitdrift, Inc. All rights reserved.
+//
+// Use of this source code and APIs are governed by a source available license that can be found in
+// the LICENSE file or at:
+// https://polyformproject.org/wp-content/uploads/2020/06/PolyForm-Shield-1.0.0.txt
+
+syntax = "proto3";
+
+package bitdrift.public.unary.alerts.v1;
+
+import "bitdrift/public/shared/alerts/v1/alert_group.proto";
+import "bitdrift/public/unary/alerts/v1/alerts.proto";
+import "bitdrift/public/unary/alerts/v1/issue_alerts.proto";
+import "bitdrift/public/unary/alerts/v1/notifications.proto";
+import "bitdrift/public/unary/common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+// Selects one threshold alert or notification on an issue view.
+message IssueAlertRevisionScope {
+  // ID of the issue view, which may have been deleted.
+  string view_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 20
+  }];
+
+  oneof item {
+    option (validate.required) = true;
+    // Client-supplied identifier of a threshold alert.
+    string alert_uuid = 2 [(validate.rules).string = {
+      min_len: 1
+      max_len: 255
+    }];
+
+    // Notification ID from GetAlerts, such as newError-123 or everyError-123.
+    string notification_id = 3 [(validate.rules).string = {
+      min_len: 1
+      max_len: 32
+    }];
+  }
+}
+
+// Requests saved configuration revisions for one alert, newest first.
+message ListAlertConfigRevisionsRequest {
+  oneof scope {
+    option (validate.required) = true;
+    // ID of a basic or SLO alert, which may have been deleted.
+    string workflow_alert_id = 1 [(validate.rules).string = {
+      min_len: 1
+      max_len: 20
+    }];
+
+    // List revisions for one issue alert or notification.
+    .bitdrift.public.unary.alerts.v1.IssueAlertRevisionScope issue_view = 2;
+  }
+
+  // Page size and continuation token. Defaults to 5 revisions and caps the limit at 50.
+  // Continue with the same alert selector.
+  .bitdrift.public.unary.common.v1.TokenPagination pagination = 3;
+
+  // Include typed saved configurations. Omit for a lightweight change timeline.
+  bool include_config = 4;
+}
+
+// The saved settings for one of an issue view's notification types.
+message IssueAlertNotificationSnapshot {
+  // Notification targets and rate limits.
+  repeated .bitdrift.public.unary.alerts.v1.RateLimitedNotificationConfig notifications = 1;
+
+  // Client-supplied alert category, when set.
+  optional .bitdrift.public.unary.alerts.v1.IssuesAlertConfig.AlertType alert_type = 2;
+}
+
+// Describes a committed saved-config revision (not a firing event).
+message AlertConfigRevision {
+  enum Operation {
+    OPERATION_UNSPECIFIED = 0;
+    // Starting state observed when revision capture was introduced, not a creation event.
+    OPERATION_BASELINE = 1;
+    OPERATION_CREATE = 2;
+    OPERATION_UPDATE = 3;
+    OPERATION_DELETE = 4;
+  }
+
+  // Firing episodes recorded for this revision since tracking began.
+  message Tracked {
+    // Episodes that opened under this revision, regardless of notification delivery.
+    // Zero means no episode was recorded for this revision.
+    optional uint64 recorded_firing_count = 1;
+  }
+
+  // Firing history is not tracked for this alert type or for deletion entries.
+  message NotTracked {}
+
+  // The saved configuration and enabled state of a basic or SLO alert.
+  message WorkflowSnapshot {
+    // The workflow alert settings.
+    .bitdrift.public.unary.alerts.v1.AlertConfig config = 1;
+
+    // Whether the alert was disabled at this revision.
+    bool disabled = 2;
+  }
+
+  // Stable identifier for this revision. Treat it as opaque.
+  string id = 1;
+
+  // The time the revision was recorded.
+  .google.protobuf.Timestamp changed_at = 2;
+
+  // How the saved configuration changed.
+  .bitdrift.public.unary.alerts.v1.AlertConfigRevision.Operation operation = 3;
+
+  // Principal that wrote the revision, if known. Not the alert owner.
+  optional string actor_id = 4;
+
+  // The saved config after this change. Absent for deletes or when include_config is false.
+  oneof config {
+    .bitdrift.public.unary.alerts.v1.AlertConfigRevision.WorkflowSnapshot workflow_config = 5;
+
+    .bitdrift.public.unary.alerts.v1.IssuesAlertConfig.IssuesAlert issue_alert_config = 6;
+
+    .bitdrift.public.unary.alerts.v1.IssueAlertNotificationSnapshot issue_notification_config = 7;
+  }
+
+  // The firing count when tracked, or an explicit indication that tracking does not apply.
+  oneof firing {
+    .bitdrift.public.unary.alerts.v1.AlertConfigRevision.Tracked tracked = 8;
+
+    .bitdrift.public.unary.alerts.v1.AlertConfigRevision.NotTracked not_tracked = 9;
+  }
+}
+
+// A bounded page of saved alert configuration revisions.
+message ListAlertConfigRevisionsResponse {
+  // Revisions for the selected alert, newest first.
+  repeated .bitdrift.public.unary.alerts.v1.AlertConfigRevision revisions = 1;
+
+  // Supply this as pagination.page_token to read the next page. Absent on the last page.
+  optional string next_page_token = 2;
+}
+
+// Requests firing episodes opened under a single saved configuration revision.
+message ListAlertConfigRevisionFiringsRequest {
+  // Revision ID returned by ListAlertConfigRevisions.
+  string revision_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 20
+  }];
+
+  // Page size and continuation token. Defaults to 5 firings and caps the limit at 50.
+  .bitdrift.public.unary.common.v1.TokenPagination pagination = 2;
+}
+
+// An episode attributed to the configuration that opened it.
+message AlertConfigRevisionFiring {
+  // Stable identifier for the firing. Treat it as opaque.
+  string id = 1;
+
+  // When the episode opened.
+  .google.protobuf.Timestamp triggered_at = 2;
+
+  // When the episode resolved, if recorded. Absence does not imply a deleted alert is still firing.
+  .google.protobuf.Timestamp resolved_at = 3;
+
+  // The independently firing workflow group and its labels, if applicable.
+  .bitdrift.public.shared.alerts.v1.AlertGroup group = 4;
+
+  // The number of contributing issue groups, for issue threshold alerts.
+  optional uint32 issue_group_count = 5;
+}
+
+// A bounded page of firing episodes, including those for deleted alerts.
+message ListAlertConfigRevisionFiringsResponse {
+  // Episodes opened by this revision, newest first.
+  repeated .bitdrift.public.unary.alerts.v1.AlertConfigRevisionFiring firings = 1;
+
+  // Supply this as pagination.page_token with the same revision ID to continue.
+  optional string next_page_token = 2;
+}
+
+// Lists alerts and saved configuration revisions across workflow and issue alert sources.
+service AlertService {
+  // Lists normalized alerts from every supported alert source.
+  rpc GetAlerts(.bitdrift.public.unary.alerts.v1.GetAlertsRequest) returns (.bitdrift.public.unary.alerts.v1.GetAlertsResponse);
+
+  // Lists revisions for one alert in this organization, including a deleted alert with a known ID.
+  // Captures saved alert settings, not changes to parent filters, charts, or notification groups.
+  rpc ListAlertConfigRevisions(.bitdrift.public.unary.alerts.v1.ListAlertConfigRevisionsRequest) returns (.bitdrift.public.unary.alerts.v1.ListAlertConfigRevisionsResponse);
+
+  // Lists firing episodes opened under a saved alert revision, newest first.
+  //
+  // Only episodes recorded with a known revision are included. New Error and Every Error
+  // notifications and deletion entries have no firing history. Delivery success is not tracked here.
+  rpc ListAlertConfigRevisionFirings(.bitdrift.public.unary.alerts.v1.ListAlertConfigRevisionFiringsRequest) returns (.bitdrift.public.unary.alerts.v1.ListAlertConfigRevisionFiringsResponse);
+}

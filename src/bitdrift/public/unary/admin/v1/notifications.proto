@@ -9,6 +9,7 @@ syntax = "proto3";
 
 package bitdrift.public.unary.admin.v1;
 
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "validate/validate.proto";
 
@@ -164,6 +165,97 @@ message DeleteNotificationGroupRequest {
 // Confirms that the notification group was deleted.
 message DeleteNotificationGroupResponse {}
 
+// Selects a sample notification and optionally supplies display context from an alert draft.
+message NotificationSample {
+  // Workflow context for a firing sample. Omitted identifiers use example data.
+  message Workflow {
+    // Workflow identifier.
+    string workflow_id = 1 [(validate.rules).string.max_len = 255];
+
+    // Workflow display name.
+    string workflow_name = 2 [(validate.rules).string.max_len = 255];
+
+    // Chart rule identifier.
+    string chart_rule_id = 3 [(validate.rules).string.max_len = 255];
+
+    // Saved alert identifier. Omit for a draft.
+    optional string alert_id = 4 [(validate.rules).string = {
+      min_len: 1
+      max_len: 20
+    }];
+
+    // Whether each metric group fires independently.
+    bool per_group = 5;
+
+    // Metric dimensions to populate with sample values when `per_group` is enabled.
+    repeated string group_dimensions = 6 [(validate.rules).repeated = {
+      max_items: 20
+      items: {
+        string: {max_len: 255}
+      }
+    }];
+
+    // Sample firing window, capped at 31 days. For a targeted SLO notification, use the row's long window.
+    .google.protobuf.Duration window = 7 [(validate.rules).duration.gt = {}];
+  }
+
+  // Issue view context and the kind of notification to sample.
+  message Issue {
+    // Notification kind for the sample.
+    enum Kind {
+      // Defaults to a view-wide alert.
+      KIND_UNSPECIFIED = 0;
+      // An alert across the entire view.
+      KIND_GLOBAL_ALERT = 1;
+      // An alert with individual affected issues.
+      KIND_PER_ISSUE_ALERT = 2;
+      // A newly detected issue.
+      KIND_NEW_ISSUE = 3;
+      // A new report of an issue.
+      KIND_NEW_REPORT = 4;
+    }
+
+    // Notification kind. When omitted, uses a view-wide alert.
+    .bitdrift.public.unary.admin.v1.NotificationSample.Issue.Kind kind = 1 [(validate.rules).enum.defined_only = true];
+
+    // Issue view identifier. When omitted, uses an example view.
+    optional string view_id = 2 [(validate.rules).string = {
+      min_len: 1
+      max_len: 19
+    }];
+
+    // Issue view display name.
+    string view_name = 3 [(validate.rules).string.max_len = 255];
+
+    // Saved alert identifier. Omit for drafts, new issues, and new reports.
+    string alert_uuid = 4 [(validate.rules).string.max_len = 255];
+  }
+
+  // Selects which production notification format to sample.
+  oneof scenario {
+    option (validate.required) = true;
+    // A workflow alert firing.
+    .bitdrift.public.unary.admin.v1.NotificationSample.Workflow workflow = 1;
+
+    // An issue alert firing, new issue, or new report.
+    .bitdrift.public.unary.admin.v1.NotificationSample.Issue issue = 2;
+  }
+
+  // Display name of an alert firing. Ignored for new issues and reports.
+  string alert_name = 3 [(validate.rules).string.max_len = 255];
+
+  // Configured labels to attach to the sample alert.
+  map<string, string> labels = 4 [(validate.rules).map = {
+    max_pairs: 20
+    keys: {
+      string: {max_len: 255}
+    }
+    values: {
+      string: {max_len: 255}
+    }
+  }];
+}
+
 // Requests a test notification for a notification group.
 message TestNotificationGroupRequest {
   // The name of the notification group to test.
@@ -171,6 +263,9 @@ message TestNotificationGroupRequest {
     min_len: 1
     max_len: 255
   }];
+
+  // Optional production-shaped sample. When omitted, sends a delivery check.
+  .bitdrift.public.unary.admin.v1.NotificationSample sample = 2;
 }
 
 // Returns any errors encountered while sending a test notification group message.
@@ -179,7 +274,7 @@ message TestNotificationGroupResponse {
   repeated string errors = 1;
 }
 
-// Describes a workflow alert notification to send as a test.
+// Describes a legacy workflow alert test. For new requests, use `sample.workflow`.
 message WorkflowAlertTest {
   // Workflow ID used to build links in the test notification.
   string workflow_id = 2 [(validate.rules).string = {
@@ -188,7 +283,7 @@ message WorkflowAlertTest {
   }];
 }
 
-// Describes an issues alert notification to send as a test.
+// Describes a legacy issues alert test. For new requests, use `sample.issue`.
 message IssuesAlertTest {
   // View ID associated with the issues alert.
   int64 view_id = 1 [(validate.rules).int64 = {gt: 0}];
@@ -200,16 +295,18 @@ message IssuesAlertTest {
   }];
 }
 
-// Requests a test alert notification using the selected alert type and notification groups.
+// Requests a test alert notification for the selected notification groups.
+//
+// Set `sample.workflow` or `sample.issue` for a production-shaped notification. Existing
+// callers that omit `sample` must still provide one of the deprecated alert kinds.
 message TestAlertNotificationRequest {
-  // Selects which alert type to send as a test notification.
+  // Selects the legacy test notification for callers that do not send `sample`.
   oneof alert_kind {
-    option (validate.required) = true;
-    // Uses workflow alert formatting for the test notification.
-    .bitdrift.public.unary.admin.v1.WorkflowAlertTest workflow_alert = 1;
+    // Use `sample.workflow` instead. Pass the workflow ID as `sample.workflow.workflow_id`.
+    .bitdrift.public.unary.admin.v1.WorkflowAlertTest workflow_alert = 1 [deprecated = true];
 
-    // Uses issues alert formatting for the test notification.
-    .bitdrift.public.unary.admin.v1.IssuesAlertTest issues_alert = 2;
+    // Use `sample.issue` instead. Pass the view ID and optional alert UUID in `sample.issue`.
+    .bitdrift.public.unary.admin.v1.IssuesAlertTest issues_alert = 2 [deprecated = true];
   }
 
   // Optional custom notification text exactly like alert CommonAlertConfig.custom_notification_text
@@ -218,6 +315,11 @@ message TestAlertNotificationRequest {
 
   // The selected notification groups for the alert.
   repeated string notification_group_names = 4 [(validate.rules).repeated = {max_items: 100}];
+
+  // Produces a test in the selected live notification format. Set `workflow` for workflow
+  // alerts or `issue` for issues alerts, new issues, and new reports. When set, the deprecated
+  // alert kind is ignored.
+  .bitdrift.public.unary.admin.v1.NotificationSample sample = 5;
 }
 
 // Returns any errors encountered while sending a test alert notification.
