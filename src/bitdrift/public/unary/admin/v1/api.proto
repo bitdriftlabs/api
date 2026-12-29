@@ -59,7 +59,10 @@ service AdminService {
   // Sends a test notification to all targets in a notification group.
   rpc TestNotificationGroup(.bitdrift.public.unary.admin.v1.TestNotificationGroupRequest) returns (.bitdrift.public.unary.admin.v1.TestNotificationGroupResponse);
 
-  // Sends a test alert notification to validate formatting and mentions.
+  // Sends a test alert notification to the selected notification groups.
+  //
+  // Set `sample.workflow` or `sample.issue` to test the live notification format. The
+  // older `workflow_alert` and `issues_alert` fields remain supported for existing clients.
   rpc TestAlertNotification(.bitdrift.public.unary.admin.v1.TestAlertNotificationRequest) returns (.bitdrift.public.unary.admin.v1.TestAlertNotificationResponse);
 
   // Retrieves the Ripsaw script that customizes issue grouping for the organization.

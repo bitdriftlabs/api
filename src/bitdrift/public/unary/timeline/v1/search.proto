@@ -131,7 +131,8 @@ message SessionAdvancedSearchRequest {
     }];
 
     // The operator to use for comparison.
-    // Equality, wildcard, and list membership are supported.
+    // Equality, wildcard, and list membership are supported. A negated operator matches logs where
+    // no part of the log matches.
     .bitdrift.public.unary.common.v1.Operator operator = 2 [(validate.rules).enum = {
       defined_only: true
       in: [

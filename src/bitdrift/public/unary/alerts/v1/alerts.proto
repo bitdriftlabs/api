@@ -798,7 +798,7 @@ message AlertFilter {
 
   // Platforms targeted by the alert's Workflow or Issue View. Values are combined with logical OR.
   repeated .bitdrift.public.unary.alerts.v1.AlertPlatform platforms = 1 [(validate.rules).repeated = {
-    max_items: 2
+    max_items: 3
     unique: true
     items: {
       enum: {
@@ -1084,10 +1084,4 @@ service AlertsService {
 
   // Gets history for a single workflow alert.
   rpc GetAlertHistory(.bitdrift.public.unary.alerts.v1.GetAlertHistoryRequest) returns (.bitdrift.public.unary.alerts.v1.GetAlertHistoryResponse);
-}
-
-// Provides an organization-wide list of workflow and Issue View alerts.
-service AlertService {
-  // Lists normalized alerts from every supported alert source.
-  rpc GetAlerts(.bitdrift.public.unary.alerts.v1.GetAlertsRequest) returns (.bitdrift.public.unary.alerts.v1.GetAlertsResponse);
 }
