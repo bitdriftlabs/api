@@ -34,8 +34,8 @@ message WorkflowMetadata {
       // The deployment expires if the last seen time is older than the specified time.
       .bitdrift.public.unary.workflows.v1.WorkflowMetadata.DeploymentExpiration.LastSeen last_seen = 2;
 
-      // Disables expiration for the deployment.
-      bool disabled = 3;
+      // Disables expiration for the deployment. Must be true.
+      bool disabled = 3 [(validate.rules).bool = {const: true}];
     }
   }
 
@@ -48,7 +48,8 @@ message WorkflowMetadata {
   }
 
   // The expiration condition for the workflow's deployment. Otherwise known as TTL. If not set
-  // the deployment never expires.
+  // the deployment never expires. Set `disabled` to true to keep the deployment until it is
+  // stopped.
   .bitdrift.public.unary.workflows.v1.WorkflowMetadata.DeploymentExpiration deployment_expiration = 1;
 
   // Metadata that applies to specific rules.
