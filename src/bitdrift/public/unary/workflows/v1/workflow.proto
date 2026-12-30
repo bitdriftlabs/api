@@ -4789,7 +4789,8 @@ message WorkflowListQuery {
   }
 
   // The platforms to filter workflows by. If empty, workflows for all platforms will be returned.
-  // Will be combined as logical OR
+  // Will be combined as logical OR. An app listed with versions matches by its app ID alone, since
+  // workflows do not target versions.
   repeated .bitdrift.public.shared.platform.v1.Platform target_platforms = 1 [(validate.rules).repeated = {max_items: 100}];
 
   // Filters workflows by access permission levels for a specified user.
